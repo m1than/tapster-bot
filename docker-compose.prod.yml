@@ -1,0 +1,65 @@
+# Production overlay — use with: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Scales API and worker horizontally. Adjust replicas and resource limits to match your hardware.
+# API instances are load-balanced by nginx with ip_hash (sticky sessions for WebSocket).
+# Worker instances share load via Redis Stream consumer groups (at-least-once delivery).
+
+services:
+  api:
+    environment:
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgresql://tapster:tapster@postgres:5432/tapster
+    deploy:
+      replicas: ${API_REPLICAS:-3}
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+
+  worker:
+    environment:
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgresql://tapster:tapster@postgres:5432/tapster
+    healthcheck:
+      disable: true
+    deploy:
+      replicas: ${WORKER_REPLICAS:-2}
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+        reservations:
+          cpus: "0.1"
+          memory: 64M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+
+  nginx:
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+
+  redis:
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+  postgres:
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G

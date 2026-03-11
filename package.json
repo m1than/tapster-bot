@@ -1,0 +1,8 @@
+{
+  "name": "tapster",
+  "private": true,
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": {
+    "node": ">=20"
+  }
+}
