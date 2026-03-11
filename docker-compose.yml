@@ -1,11 +1,12 @@
 services:
   nginx:
-    image: nginx:alpine
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
     ports:
       - "80:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - web-static:/usr/share/nginx/html
     depends_on:
       - api
     restart: unless-stopped
@@ -70,4 +71,3 @@ services:
 volumes:
   redis-data:
   pg-data:
-  web-static:

@@ -9,8 +9,6 @@ RUN npm ci --workspace=@tapster/web --workspace=@tapster/shared --include-worksp
 
 FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/packages/shared/node_modules ./packages/shared/node_modules
-COPY --from=deps /app/apps/web/node_modules ./apps/web/node_modules
 COPY packages/shared packages/shared
 COPY apps/web apps/web
 COPY tsconfig.base.json .

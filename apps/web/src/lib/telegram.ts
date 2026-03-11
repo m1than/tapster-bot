@@ -5,7 +5,9 @@ export function getTelegramWebApp() {
 
 /** Returns the raw `initData` string used for server-side auth, or `null` outside Telegram. */
 export function getInitData(): string | null {
-  return getTelegramWebApp()?.initData ?? null;
+  const data = getTelegramWebApp()?.initData;
+  // The SDK always sets initData to "" outside Telegram; treat it as absent.
+  return data || null;
 }
 
 /** Expands the Telegram Mini App to full viewport height. */

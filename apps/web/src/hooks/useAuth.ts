@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { getTelegramWebApp, getInitData, expandWebApp } from "@/lib/telegram";
-import { authenticateTelegram } from "@/lib/api";
+import { authenticateTelegram, authenticateTest } from "@/lib/api";
 import { useGameStore } from "@/stores/game.store";
 
 /**
@@ -21,33 +21,61 @@ export function useAuth() {
     expandWebApp();
   }, []);
 
-  // Authenticate with the backend using Telegram initData
+  // Authenticate with the backend
   useEffect(() => {
     const initData = getInitData();
-    if (initData) {
-      authenticateTelegram(initData)
-        .then(({ token, user }) => {
-          setAuth(token, user);
-        })
-        .catch(() => {
-          setError("Authentication failed. Please try again.");
-        })
-        .finally(() => {
-          setIsLoading(false);
-        });
-    } else {
-      // No Telegram context (dev mode)
-      setIsLoading(false);
+    const isDev = import.meta.env.DEV;
+
+    async function auth() {
+      // 1. Try Telegram auth when initData is available
+      if (initData) {
+        try {
+          return await authenticateTelegram(initData);
+        } catch {
+          // In dev mode, fall back to test auth instead of failing
+          if (isDev) {
+            console.warn(
+              "[auth] Telegram auth failed in dev — falling back to /auth/test",
+            );
+          } else {
+            throw new Error("Authentication failed. Please try again.");
+          }
+        }
+      }
+
+      // 2. Dev fallback (no Telegram context OR Telegram auth failed in dev)
+      if (isDev) {
+        return authenticateTest(1, "dev_user", "Developer");
+      }
+
+      throw new Error("No Telegram context available.");
     }
+
+    auth()
+      .then(({ token, user }) => {
+        setAuth(token, user);
+      })
+      .catch((err: Error) => {
+        setError(err.message ?? "Authentication failed.");
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
   }, [setAuth]);
 
-  /** Mock auth for local development without Telegram. */
+  /** Dev auth: calls /auth/test to get a real server session. */
   const handleDevAuth = useCallback(() => {
-    setAuth("dev-token", {
-      id: 1,
-      username: "dev_user",
-      firstName: "Developer",
-    });
+    setIsLoading(true);
+    authenticateTest(1, "dev_user", "Developer")
+      .then(({ token, user }) => {
+        setAuth(token, user);
+      })
+      .catch(() => {
+        setError("Dev auth failed. Is the API server running?");
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
   }, [setAuth]);
 
   return { isLoading, error, handleDevAuth };

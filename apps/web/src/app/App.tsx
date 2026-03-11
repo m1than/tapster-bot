@@ -1,4 +1,5 @@
 import { useAuth } from "@/hooks/useAuth";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import { useGameStore } from "@/stores/game.store";
 import { KickedScreen } from "@/screens/KickedScreen";
 import { LoadingScreen } from "@/screens/LoadingScreen";
@@ -13,6 +14,9 @@ export function App() {
   const user = useGameStore((s) => s.user);
   const isConnected = useGameStore((s) => s.isConnected);
   const hasSynced = useGameStore((s) => s.hasSynced);
+
+  // Connect WebSocket as soon as token is available (before GameScreen renders)
+  const wsClient = useWebSocket();
 
   const isReady = !!token && !!user && isConnected && hasSynced;
 
@@ -30,5 +34,5 @@ export function App() {
   if (error) return <ErrorScreen message={error} />;
   if (!token || !user) return <DevLoginScreen onLogin={handleDevAuth} />;
 
-  return <GameScreen />;
+  return <GameScreen wsClient={wsClient} />;
 }
